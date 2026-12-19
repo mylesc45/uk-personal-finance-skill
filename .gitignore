@@ -1,0 +1,7 @@
+# Never commit real personal data (see PRIVACY.md)
+my-data/
+*.redacted.*
+*.local.json
+*.local.csv
+statements/
+.DS_Store

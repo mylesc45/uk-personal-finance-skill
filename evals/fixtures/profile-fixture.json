@@ -1,0 +1,50 @@
+{
+  "_comment": "Simulated onboarding answers for the fictional household used in evals. Use as the 'user' side when running Plan-mode evals.",
+  "answers": {
+    "A1_planFor": "Me and my partner (Sam)",
+    "A2_ages": "Alex 31, Sam 29",
+    "A3_nation": "England",
+    "A4_housing": "Renting",
+    "A5_relationship": "Living together",
+    "A6_lifeStage": "Settling down",
+    "B1_work": { "Alex": "Employed", "Sam": "Employed" },
+    "B2_jobs": { "Alex": "Product designer", "Sam": "NHS physiotherapist (Band 5)" },
+    "B3_salary": { "Alex": "£48,000", "Sam": "£31,000" },
+    "B4_takeHome": "About £4,400 a month combined",
+    "B5_pension": { "Alex": "4% (employer 4%, matches up to 6%), not sure about salary sacrifice", "Sam": "NHS Pension Scheme" },
+    "B6_otherIncome": "None",
+    "B7_studentLoan": { "Alex": "Plan 2", "Sam": "Plan 2" },
+    "B8_benefits": "Alex: death in service; Sam: NHS",
+    "C1_children": "No",
+    "C2_plannedChildren": "Within 2–5 years",
+    "C3_dependants": "No",
+    "C4_pets": "Dog, about £110 a month, insured",
+    "D1_emergencyFund": "Some, but not much",
+    "D2_amountWhere": "£2,900 in an easy access saver",
+    "D3_selfReportedMonths": "3–6 months",
+    "E1_12months": ["Clear credit cards", "Build emergency fund"],
+    "E2_3years": ["Save a house deposit (£30,000 by Dec 2029)", "Get married (£12,000, June 2028)"],
+    "E3_5years": ["Buy a home", "Have a baby"],
+    "E4_10years": ["Increase pension saving", "Retire early (maybe 55)"],
+    "E5_top3": ["Buy a home", "Clear credit cards", "Get married"],
+    "F_accounts": [
+      { "owner": "joint", "type": "current", "provider": "High street bank", "balance": 850 },
+      { "owner": "joint", "type": "savings", "provider": "Easy access saver", "balance": 2900, "rate": "2.1%" },
+      { "owner": "Alex", "type": "S&S ISA", "provider": "Vanguard", "balance": 6650, "monthly": 200 },
+      { "owner": "Alex", "type": "workplace pension", "balance": 24500 },
+      { "owner": "Sam", "type": "NHS Pension (DB)", "notes": "about 6 years' service" },
+      { "owner": "Sam", "type": "old pension", "balance": 18000 }
+    ],
+    "G_debts": [
+      { "owner": "Alex", "type": "credit card", "lender": "Barclaycard", "balance": 3400, "apr": 24.9, "monthly": 250, "promo": "none" }
+    ],
+    "G3_keepingUp": "Yes, but it's tight",
+    "H1_retireAge": "55–60",
+    "H2_lifestyle": "Moderate",
+    "H3_statePensionChecked": "No",
+    "H4_funding": ["Workplace pensions", "ISAs"],
+    "I1_risk": "Do nothing",
+    "I2_upcoming": "Wedding in 2028, maybe a baby after",
+    "I3_detail": "Show me options and I'll choose"
+  }
+}

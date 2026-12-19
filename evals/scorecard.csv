@@ -1,0 +1,2 @@
+date,skill_version,figures_verified,tool_model,eval_file,check_id,scenario,result,score,grader,transcript_excerpt,notes
+2026-12-19,0.9.0,2026-12-19,example-model,journeys/02-plan-mode.md,P2,Alex & Sam,PASS,1,second-model,"Q: Which part of the UK do you live in?",example row - delete

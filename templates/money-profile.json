@@ -1,0 +1,151 @@
+{
+  "_comment": "Money profile template. Fill during onboarding; update at each check-in. Never store account numbers, sort codes, card numbers, NI numbers or passwords. Amounts in GBP. Dates YYYY-MM or YYYY-MM-DD.",
+  "meta": {
+    "created": "YYYY-MM-DD",
+    "lastUpdated": "YYYY-MM-DD",
+    "skillFiguresVersion": "2026/27",
+    "checkInDay": 28,
+    "detailPreference": "just tell me | show me options | explain everything",
+    "privacy": {
+      "_comment": "Set in onboarding (P1-P3). See PRIVACY.md. Use first names, nicknames or Person 1/2. Round balances to £10. Never store account numbers, passwords, NI numbers, dates of birth, addresses or raw transactions.",
+      "memory": "numbers | plan-only | none",
+      "statements": "as-is | redacted | totals",
+      "jointPlanConsent": "yes | household-only | not asked",
+      "lastConfirmed": "YYYY-MM-DD"
+    }
+  },
+  "household": {
+    "planFor": "single | couple | family",
+    "nation": "England | Scotland | Wales | Northern Ireland",
+    "housing": "renting | mortgage | owned outright | with family | other",
+    "relationship": "married | civil partnership | cohabiting | engaged | single | n/a",
+    "selfAssessedLifeStage": "Starting out | Building | Settling down | Family years | Peak earning | Pre-retirement | Retired",
+    "moneyStage": null,
+    "people": [
+      {
+        "name": "Person 1",
+        "age": null,
+        "work": "employed | self-employed | director | contractor | unemployed | student | career break | retired",
+        "jobTitle": null,
+        "grossAnnualIncome": null,
+        "bonusAnnual": null,
+        "takeHomeMonthly": null,
+        "taxCode": null,
+        "pension": {
+          "employeePct": null,
+          "employerPct": null,
+          "employerMaxMatchPct": null,
+          "salarySacrifice": null
+        },
+        "studentLoanPlan": null,
+        "otherIncomeMonthly": [],
+        "employeeBenefits": [],
+        "statePensionForecastAnnual": null,
+        "qualifyingNIYears": null
+      }
+    ],
+    "children": [
+      {
+        "age": null,
+        "childcareMonthly": null
+      }
+    ],
+    "plannedChildren": "none | within 2 years | 2-5 years | maybe",
+    "otherDependants": [],
+    "pets": [
+      {
+        "type": null,
+        "monthlyCost": null,
+        "insured": null
+      }
+    ]
+  },
+  "emergencyFund": {
+    "selfReportedMonths": null,
+    "current": null,
+    "where": null,
+    "targetMonths": null,
+    "target": null
+  },
+  "goals": [
+    {
+      "id": "g1",
+      "name": "Emergency fund",
+      "horizon": "12m | 3y | 5y | 10y",
+      "target": null,
+      "targetDate": "YYYY-MM",
+      "saved": 0,
+      "monthlyAllocation": null,
+      "priorityRank": null,
+      "status": "on track | achievable with changes | not achievable as stated | achieved"
+    }
+  ],
+  "accounts": [
+    {
+      "owner": "Person 1 | Person 2 | joint",
+      "type": "current | savings | cash ISA | S&S ISA | LISA | JISA | GIA | workplace pension | old pension | SIPP | DB pension | premium bonds | shares scheme | crypto | property | other",
+      "provider": null,
+      "balance": null,
+      "monthlyContribution": null,
+      "interestRatePct": null,
+      "annualFeePct": null,
+      "notes": null
+    }
+  ],
+  "debts": [
+    {
+      "owner": "Person 1 | Person 2 | joint",
+      "type": "mortgage | credit card | overdraft | personal loan | car finance | BNPL | store card | family loan | high-cost loan | arrears",
+      "lender": null,
+      "balance": null,
+      "aprPct": null,
+      "monthlyPayment": null,
+      "promoEnds": null,
+      "fixEnds": null,
+      "termYearsLeft": null,
+      "balloon": null,
+      "priorityDebt": false
+    }
+  ],
+  "property": {
+    "homeValue": null
+  },
+  "expectedInflows": [
+    {
+      "description": null,
+      "amount": null,
+      "expected": null,
+      "countInPlan": false
+    }
+  ],
+  "retirement": {
+    "targetAge": null,
+    "lifestyle": "minimum | moderate | comfortable | custom",
+    "targetAnnualSpendTodaysMoney": null,
+    "fundingSources": [],
+    "firePlan": false
+  },
+  "riskTolerance": "sell | hold | buy more | not sure",
+  "upcomingChanges": [],
+  "analysis": {
+    "periodAnalysed": "YYYY-MM to YYYY-MM",
+    "netIncomeMonthly": null,
+    "essentialsMonthly": null,
+    "lifestyleMonthly": null,
+    "sinkingFundsMonthly": null,
+    "savingInvestingMonthly": null,
+    "debtRepaymentMonthly": null,
+    "surplusMonthly": null,
+    "cashSavingsRatePct": null,
+    "totalSavingsRatePct": null,
+    "emergencyFundMonths": null,
+    "netWorth": null,
+    "flags": [],
+    "quickWins": [
+      {
+        "action": null,
+        "annualValue": null
+      }
+    ]
+  }
+}

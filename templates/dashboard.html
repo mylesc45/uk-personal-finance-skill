@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Plan</title>
+<!--
+  UK Personal Finance skill: plan dashboard template (v2 design).
+  HOW TO USE: replace the JSON inside <script id="plan-data"> with the person's data
+  (structure documented in workflows/05-visual-plan.md). Open the file in a browser.
+  Charts use ApexCharts from jsDelivr; without internet the data tables are shown instead.
+  Light and dark themes follow the system setting; the toggle in the header overrides it.
+  PRIVACY: your data stays inside this file and is drawn by your own browser. Nothing is sent anywhere.
+  The only outside request loads the chart library from jsDelivr (it sees your IP address, never your data).
+  For fully offline use, download apexcharts.min.js next to this file and change the <script src> below.
+  The browser remembers only the theme and "Hide amounts" settings. See PRIVACY.md.
+  The sample data below is fictional.
+-->
+<script id="plan-data" type="application/json">
+{
+  "household": { "names": "Alex & Sam", "planDate": "2026-12-19" },
+  "kpis": {
+    "netWorth": 48650, "monthlySurplus": 900, "savingsRatePct": 14.2,
+    "emergencyFundCurrent": 2900, "emergencyFundTarget": 9600, "emergencyFundMonths": 1.2, "totalDebt": 3400,
+    "liquidNetWorth": 6150, "fiRatioPct": 6.5
+  },
+  "cashflow": [
+    { "label": "Essentials", "amount": 2400 },
+    { "label": "Lifestyle", "amount": 950 },
+    { "label": "Saving for known bills", "amount": 190 },
+    { "label": "Saving & investing", "amount": 520 },
+    { "label": "Debt repayment", "amount": 250 },
+    { "label": "Not yet planned", "amount": 90 }
+  ],
+  "spending": [
+    { "category": "Rent & council tax", "amount": 1450 },
+    { "category": "Groceries", "amount": 420 },
+    { "category": "Eating out", "amount": 260 },
+    { "category": "Energy & water", "amount": 190 },
+    { "category": "Transport", "amount": 180 },
+    { "category": "Subscriptions", "amount": 85 },
+    { "category": "Shopping", "amount": 240 },
+    { "category": "Pets", "amount": 75 },
+    { "category": "Insurance", "amount": 95 }
+  ],
+  "netWorthHistory": [
+    { "month": "2026-10", "cash": 3200, "investments": 6100, "pensions": 41000, "property": 0, "liabilities": 4100 },
+    { "month": "2026-11", "cash": 3000, "investments": 6400, "pensions": 41800, "property": 0, "liabilities": 3750 },
+    { "month": "2026-12", "cash": 2900, "investments": 6650, "pensions": 42500, "property": 0, "liabilities": 3400 }
+  ],
+  "debts": [
+    { "name": "Credit card", "balance": 3400, "apr": 24.9, "payment": 250 }
+  ],
+  "goals": [
+    { "name": "Emergency fund", "targetDate": "2027-09", "target": 9600, "saved": 2900, "monthly": 600 },
+    { "name": "House deposit", "targetDate": "2029-12", "target": 30000, "saved": 6650, "monthly": 520 },
+    { "name": "Wedding", "targetDate": "2028-06", "target": 12000, "saved": 0, "monthly": 300 }
+  ],
+  "savingsRateHistory": [
+    { "month": "2026-10", "cashRate": 8.1, "totalRate": 13.0 },
+    { "month": "2026-11", "cashRate": 8.9, "totalRate": 13.7 },
+    { "month": "2026-12", "cashRate": 9.4, "totalRate": 14.2 }
+  ],
+  "savingsRateTarget": 20,
+  "retirement": {
+    "currentAge": 31, "currentPot": 42500, "annualContribution": 7800, "targetPot": 650000,
+    "accessAge": 57, "statePensionAge": 68,
+    "returns": { "cautious": 0.02, "central": 0.04, "optimistic": 0.05 }
+  },
+  "actions": [
+    { "title": "Raise Alex's pension to 6% to get the full employer match", "due": "2027-01", "done": false },
+    { "title": "Move the easy-access saver to a top-rate account", "due": "2027-01", "done": false },
+    { "title": "Clear the Barclaycard, then redirect £350/month to the emergency fund", "due": "2028-01", "done": false },
+    { "title": "Cancel the duplicate PureGym membership", "due": "2026-12", "done": true }
+  ]
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@4.7.0/dist/apexcharts.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f2f2ef; --line: rgba(17,17,20,.08); --line-strong: rgba(17,17,20,.14);
+    --ink: #111114; --ink-2: #5d5d66; --ink-3: #8b8b94;
+    --shadow: 0 1px 2px rgba(17,17,20,.04), 0 8px 24px -12px rgba(17,17,20,.10);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+    --good: #0aac23; --good-ink: #006c10; --good-bg: rgba(10,172,35,.10);
+    --warn: #fbb315; --warn-ink: #8a5a00; --warn-bg: rgba(251,179,21,.16);
+    --accent: #111114; --accent-ink: #ffffff;
+    --radius: 18px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #09090b; --surface: #141416; --surface-2: #1c1c1f; --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.13);
+    --ink: #f4f4f5; --ink-2: #a1a1aa; --ink-3: #71717a;
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px -12px rgba(0,0,0,.6);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --good-ink: #4ade80; --good-bg: rgba(10,172,35,.16);
+    --warn-ink: #fbbf24; --warn-bg: rgba(251,179,21,.14);
+    --accent: #f4f4f5; --accent-ink: #09090b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-feature-settings: "cv11", "ss01"; transition: background .25s ease, color .25s ease; }
+  .num, .value, .hero-value, td.n, .money { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px 56px; }
+
+  /* Header */
+  .topbar { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 650; font-size: 13px;
+    background: var(--accent); color: var(--accent-ink); letter-spacing: -.02em; }
+  .brand { display: flex; flex-direction: column; line-height: 1.2; }
+  .brand strong { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .brand span { font-size: 12px; color: var(--ink-3); }
+  .spacer { flex: 1; }
+  .btn { appearance: none; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); height: 34px; padding: 0 12px;
+    border-radius: 10px; font: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible, .seg button:focus-visible, .link:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  .btn svg { width: 15px; height: 15px; }
+  @media (max-width: 560px) { #privLabel { display: none; } }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 28px; }
+  .hero-main { padding: 26px 26px 10px; display: flex; flex-direction: column; }
+  .eyebrow { font-size: 13px; font-weight: 550; color: var(--ink-2); }
+  .hero-value { font-size: clamp(40px, 5.4vw, 60px); font-weight: 650; letter-spacing: -.045em; line-height: 1; margin: 12px 0 10px; }
+  .hero-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.up { background: var(--good-bg); color: var(--good-ink); }
+  .pill.down { background: var(--warn-bg); color: var(--warn-ink); }
+  .pill.neutral { background: var(--surface-2); color: var(--ink-2); }
+  .hero-chart { margin: 8px -10px 0; min-height: 150px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .kpi { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 112px; }
+  .kpi .label { font-size: 12.5px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 7px; }
+  .kpi .label i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .kpi .value { font-size: 26px; font-weight: 640; letter-spacing: -.03em; margin-top: 8px; }
+  .kpi .sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    transition: background .25s ease, border-color .25s ease; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 40px 2px 14px; letter-spacing: -.005em; }
+  .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+  .panel { padding: 20px 22px 18px; display: flex; flex-direction: column; min-width: 0; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .panel-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.015em; margin: 0; }
+  .panel-head p { margin: 3px 0 0; color: var(--ink-2); font-size: 13px; }
+  .chart { min-height: 260px; margin: 4px -8px 0; }
+  .link { appearance: none; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    padding: 4px 6px; border-radius: 6px; white-space: nowrap; }
+  .link:hover { color: var(--ink); background: var(--surface-2); }
+  .table-wrap { display: none; margin-top: 10px; }
+  .table-wrap.open { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-weight: 550; color: var(--ink-3); padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+  th.n, td.n { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+
+  /* Segmented control */
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 2px; gap: 2px; }
+  .seg button { appearance: none; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550;
+    height: 26px; padding: 0 10px; border-radius: 7px; cursor: pointer; transition: all .15s ease; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+
+  /* Cash-flow bar */
+  .flowbar { display: flex; gap: 2px; height: 14px; margin: 18px 0 16px; }
+  .flowbar span { border-radius: 4px; min-width: 4px; transition: opacity .15s ease, transform .15s ease; }
+  .flowbar:hover span { opacity: .45; }
+  .flowbar span:hover { opacity: 1; transform: scaleY(1.25); }
+  .legend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .legend-list li { display: grid; grid-template-columns: 10px 1fr auto 44px; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 8px; font-size: 13px; }
+  .legend-list li:hover { background: var(--surface-2); }
+  .legend-list i { width: 10px; height: 10px; border-radius: 3px; }
+  .legend-list .amt { font-weight: 550; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .legend-list .pct { color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Goals */
+  .goal { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .goal:last-child { border-bottom: 0; padding-bottom: 4px; }
+  .goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .goal-top strong { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .goal-top span { font-size: 12px; color: var(--ink-3); }
+  .track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 10px 0 8px; }
+  .track > span { display: block; height: 100%; border-radius: 999px; transform-origin: left; animation: grow .9s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .goal-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+  .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; height: 22px; padding: 0 8px; border-radius: 999px; }
+  .status.good { background: var(--good-bg); color: var(--good-ink); }
+  .status.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .status svg { width: 12px; height: 12px; }
+
+  /* Emergency fund */
+  .ef { display: grid; grid-template-columns: 180px 1fr; align-items: center; gap: 8px; }
+  .ef-stats { display: grid; gap: 12px; }
+  .ef-stats div span { display: block; font-size: 12px; color: var(--ink-3); }
+  .ef-stats div strong { font-size: 18px; font-weight: 620; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  /* Actions */
+  .actions { list-style: none; margin: 6px 0 0; padding: 0; }
+  .actions li { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .actions li:last-child { border-bottom: 0; }
+  .check { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--line-strong); flex: none; display: grid; place-items: center; }
+  .actions li.done .check { background: var(--good); border-color: var(--good); color: #fff; }
+  .actions li.done .t { color: var(--ink-3); text-decoration: line-through; }
+  .actions .t { flex: 1; }
+  .actions .due { font-size: 12px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .note { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+  footer { margin-top: 36px; color: var(--ink-3); font-size: 12px; text-align: center; }
+  .fallback { color: var(--ink-3); font-size: 12.5px; padding: 18px 8px; }
+
+  /* ApexCharts polish */
+  .apexcharts-tooltip { border-radius: 10px !important; border: 1px solid var(--line-strong) !important; box-shadow: 0 10px 30px -10px rgba(0,0,0,.35) !important;
+    background: var(--surface) !important; color: var(--ink) !important; }
+  .apexcharts-tooltip-title { background: var(--surface-2) !important; border-bottom: 1px solid var(--line) !important; font-weight: 600 !important; }
+  .apexcharts-xaxistooltip { display: none; }
+  .apexcharts-legend-text { color: var(--ink-2) !important; }
+
+  /* Hide amounts (privacy for screen sharing) */
+  body.private .hero-value, body.private .hero-row .pill, body.private .kpi .value, body.private .kpi .sub, body.private .amt,
+  body.private td.n, body.private .ef-stats strong, body.private .goal-bottom, body.private .panel-head p, body.private #retNote,
+  body.private .apexcharts-yaxis-label, body.private .apexcharts-yaxis-annotations, body.private .apexcharts-tooltip,
+  body.private .apexcharts-datalabels-group, body.private .apexcharts-radialbar text, body.private #debtTitle
+  { filter: blur(7px); user-select: none; }
+  body.private .flowbar span[title] { pointer-events: none; }
+  body.private #spendChart .apexcharts-yaxis-label { filter: none; }
+  body.private #spendChart .apexcharts-xaxis-label { filter: blur(7px); }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; }
+    .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+  }
+  @media (max-width: 560px) {
+    .wrap, .topbar-inner { padding-left: 16px; padding-right: 16px; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi .value { font-size: 21px; }
+    .ef { grid-template-columns: 1fr; }
+    .brand span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media print {
+    .topbar, .btn, .link, .seg { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .table-wrap { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="avatar" id="avatar" aria-hidden="true">A</div>
+    <div class="brand"><strong id="title">Money Plan</strong><span id="subtitle"></span></div>
+    <div class="spacer"></div>
+    <button class="btn" id="printBtn" type="button" aria-label="Print or save as PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg>
+      <span>Export</span>
+    </button>
+    <button class="btn" id="privBtn" type="button" aria-pressed="false" aria-label="Hide amounts">
+      <svg id="privIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg>
+      <span id="privLabel">Hide amounts</span>
+    </button>
+    <button class="btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="card hero-main">
+      <div class="eyebrow">What you own minus what you owe</div>
+      <div class="hero-value" id="heroValue">£0</div>
+      <div class="hero-row" id="heroRow"></div>
+      <div class="hero-chart" id="heroChart"></div>
+    </div>
+    <div class="kpi-grid" id="kpis"></div>
+  </section>
+
+  <div class="section-title">This month</div>
+  <section class="bento">
+    <article class="card panel span-5">
+      <div class="panel-head"><div><h2>Where the money goes</h2><p id="cfSub"></p></div><button class="link" data-table="tCash" type="button">Table</button></div>
+      <div class="flowbar" id="flowbar" role="img"></div>
+      <ul class="legend-list" id="cfLegend"></ul>
+      <div class="table-wrap" id="tCash"></div>
+    </article>
+    <article class="card panel span-7">
+      <div class="panel-head"><div><h2>Spending by category</h2><p id="spSub"></p></div><button class="link" data-table="tSpend" type="button">Table</button></div>
+      <div class="chart" id="spendChart"></div>
+      <div class="table-wrap" id="tSpend"></div>
+    </article>
+  </section>
+
+  <div class="section-title">Your money over time</div>
+  <section class="bento">
+    <article class="card panel span-8">
+      <div class="panel-head">
+        <div><h2>What you own minus what you owe, over time</h2><p id="nwSub"></p></div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div class="seg" role="group" aria-label="Net worth view"><button type="button" data-nw="total" aria-pressed="true">Total</button><button type="button" data-nw="breakdown" aria-pressed="false">Breakdown</button></div>
+          <button class="link" data-table="tNw" type="button">Table</button>
+        </div>
+      </div>
+      <div class="chart" id="nwChart"></div>
+      <div class="table-wrap" id="tNw"></div>
+    </article>
+    <article class="card panel span-4">
+      <div class="panel-head"><div><h2>Money for surprises</h2><p id="efSub"></p></div></div>
+      <div class="ef"><div id="efChart"></div><div class="ef-stats" id="efStats"></div></div>
+      <p class="note">Your target covers your essential bills (rent, food, energy) for a few months if your income stopped.</p>
+    </article>
+    <article class="card panel span-6">
+      <div class="panel-head"><div><h2>How much of your income you save</h2><p id="srSub"></p></div><button class="link" data-table="tSr" type="button">Table</button></div>
+      <div class="chart" id="srChart"></div>
+      <div class="table-wrap" id="tSr"></div>
+    </article>
+    <article class="card panel span-6">
+      <div class="panel-head"><div><h2 id="debtTitle">Debt payoff</h2><p id="debtSub"></p></div><button class="link" data-table="tDebt" type="button">Table</button></div>
+      <div class="chart" id="debtChart"></div>
+      <div class="table-wrap" id="tDebt"></div>
+    </article>
+  </section>
+
+  <div class="section-title">Goals and next steps</div>
+  <section class="bento">
+    <article class="card panel span-6">
+      <div class="panel-head"><div><h2>Goals</h2><p id="goalsSub"></p></div></div>
+      <div id="goals"></div>
+    </article>
+    <article class="card panel span-6" id="actionsCard">
+      <div class="panel-head"><div><h2>Your next steps</h2><p id="actionsSub"></p></div></div>
+      <ul class="actions" id="actions"></ul>
+    </article>
+    <article class="card panel span-12">
+      <div class="panel-head"><div><h2>Your pension pot by age</h2><p id="retSub"></p></div><button class="link" data-table="tRet" type="button">Table</button></div>
+      <div class="chart" id="retChart" style="min-height:320px"></div>
+      <p class="note" id="retNote"></p>
+      <div class="table-wrap" id="tRet"></div>
+    </article>
+  </section>
+
+  <footer>This is guidance based on UK best practice, not regulated financial advice. Future figures are estimates and are not guaranteed.</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var D = JSON.parse(document.getElementById('plan-data').textContent);
+  var root = document.documentElement;
+  var hasApex = typeof ApexCharts !== 'undefined';
+  var charts = [];
+
+  // ---------- Helpers ----------
+  var gbp = function (n) { return (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB'); };
+  var gbpShort = function (n) {
+    var a = Math.abs(n), s = n < 0 ? '−£' : '£';
+    if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'm';
+    if (a >= 1e3) return s + (a / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'k';
+    return s + Math.round(a);
+  };
+  var ym = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, 1); };
+  var monthShort = function (s) { return ym(s).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); };
+  var monthLong = function (s) { return ym(s).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (id) { return document.getElementById(id); };
+  var tok = function (name) { return getComputedStyle(root).getPropertyValue(name).trim(); };
+  var series = function () { return ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7'].map(tok); };
+  var table = function (head, rows) {
+    return '<table><thead><tr>' + head.map(function (h, i) { return '<th' + (i ? ' class="n"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i ? ' class="n"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  };
+  var ICON = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg>',
+    up: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg>',
+    down: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M3 3l18 18M10.6 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+  };
+
+  // ---------- Theme ----------
+  var stored = null;
+  try { stored = localStorage.getItem('money-plan-theme'); } catch (e) {}
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var applyTheme = function (t) { root.setAttribute('data-theme', t); $('themeIcon').innerHTML = t === 'dark' ? ICON.sun : ICON.moon; };
+  applyTheme(stored || (mq && mq.matches ? 'dark' : 'light'));
+  $('themeBtn').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem('money-plan-theme', next); } catch (e) {}
+    renderCharts();
+  });
+  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!stored) { applyTheme(e.matches ? 'dark' : 'light'); renderCharts(); } });
+  // Hide amounts: blurs every figure (stored as a browser setting only, never any data)
+  var priv = false;
+  try { priv = localStorage.getItem('money-plan-private') === '1'; } catch (e) {}
+  var applyPriv = function (on) {
+    document.body.classList.toggle('private', on);
+    $('privBtn').setAttribute('aria-pressed', String(on));
+    $('privIcon').innerHTML = on ? ICON.eyeOff : ICON.eye;
+    $('privLabel').textContent = on ? 'Show amounts' : 'Hide amounts';
+  };
+  applyPriv(priv);
+  $('privBtn').addEventListener('click', function () {
+    priv = !priv; applyPriv(priv);
+    try { localStorage.setItem('money-plan-private', priv ? '1' : '0'); } catch (e) {}
+  });
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  // ---------- Derived data ----------
+  var k = D.kpis, now = new Date(D.household.planDate);
+  var nw = D.netWorthHistory.map(function (m) { var o = Object.assign({ other: 0, property: 0 }, m); o.assets = o.cash + o.investments + o.pensions + o.property + o.other; o.net = o.assets - o.liabilities; return o; });
+  var nwLast = nw.length ? nw[nw.length - 1].net : k.netWorth;
+  var nwChange = nw.length > 1 ? nwLast - nw[0].net : null;
+
+  // ---------- Header & hero ----------
+  var names = D.household.names;
+  $('avatar').textContent = names.split(/\s*&\s*|\s+and\s+/i).map(function (n) { return n.trim().charAt(0); }).join('').slice(0, 2).toUpperCase();
+  $('title').textContent = names;
+  $('subtitle').textContent = 'Money plan · ' + now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.title = names + ' · Money Plan';
+  $('heroValue').textContent = gbp(k.netWorth);
+  var heroBits = [];
+  if (nwChange !== null) heroBits.push('<span class="pill ' + (nwChange >= 0 ? 'up' : 'down') + '">' + (nwChange >= 0 ? ICON.up : ICON.down) + gbp(Math.abs(nwChange)) + '</span><span>since ' + esc(monthLong(nw[0].month)) + '</span>');
+  if (typeof k.liquidNetWorth === 'number') heroBits.push('<span class="pill neutral" title="Money you could get at quickly, minus what you owe">' + gbp(k.liquidNetWorth) + ' easy to reach</span>');
+  if (typeof k.fiRatioPct === 'number') heroBits.push('<span class="pill neutral" title="How close you are to having enough that work becomes optional">' + k.fiRatioPct.toFixed(1) + '% to financial freedom</span>');
+  $('heroRow').innerHTML = heroBits.join('');
+
+  var kpis = [
+    { label: 'Left over each month', value: gbp(k.monthlySurplus), sub: 'after all your planned spending', c: '--s3' },
+    { label: 'Share of income saved', value: k.savingsRatePct.toFixed(1) + '%', sub: 'aiming for ' + D.savingsRateTarget + '%', c: '--s1' },
+    { label: 'Money for surprises', value: k.emergencyFundMonths.toFixed(1) + ' months', sub: gbp(k.emergencyFundCurrent) + ' saved of ' + gbp(k.emergencyFundTarget), c: '--s4' },
+    { label: 'Debts (not counting mortgage)', value: gbp(k.totalDebt), sub: D.debts.length + (D.debts.length === 1 ? ' account' : ' accounts'), c: '--s2' }
+  ];
+  $('kpis').innerHTML = kpis.map(function (x) {
+    return '<div class="card kpi"><div class="label"><i style="background:var(' + x.c + ')"></i>' + esc(x.label) + '</div><div><div class="value">' + esc(x.value) + '</div><div class="sub">' + esc(x.sub) + '</div></div></div>';
+  }).join('');
+
+  // ---------- Cash flow (HTML) ----------
+  var cfTotal = D.cashflow.reduce(function (s, x) { return s + x.amount; }, 0);
+  $('cfSub').textContent = gbp(cfTotal) + ' coming in each month after tax';
+  $('flowbar').setAttribute('aria-label', 'Cash flow split: ' + D.cashflow.map(function (x) { return x.label + ' ' + Math.round(100 * x.amount / cfTotal) + '%'; }).join(', '));
+  var cfColor = function (i) { return 'var(--s' + ((i % 7) + 1) + ')'; };
+  $('flowbar').innerHTML = D.cashflow.map(function (x, i) { return '<span title="' + esc(x.label + ': ' + gbp(x.amount)) + '" style="flex:' + x.amount + ';background:' + cfColor(i) + '"></span>'; }).join('');
+  $('cfLegend').innerHTML = D.cashflow.map(function (x, i) {
+    return '<li><i style="background:' + cfColor(i) + '"></i><span>' + esc(x.label) + '</span><span class="amt">' + gbp(x.amount) + '</span><span class="pct">' + Math.round(100 * x.amount / cfTotal) + '%</span></li>';
+  }).join('');
+  $('tCash').innerHTML = table(['Item', 'Per month', 'Share'], D.cashflow.map(function (x) { return [x.label, gbp(x.amount), Math.round(100 * x.amount / cfTotal) + '%']; }));
+
+  // ---------- Tables & subtitles for charts ----------
+  var sp = D.spending.slice().sort(function (a, b) { return b.amount - a.amount; });
+  var spTotal = sp.reduce(function (s, x) { return s + x.amount; }, 0);
+  $('spSub').textContent = 'A typical month over the last 3 · ' + gbp(spTotal) + ' in total · biggest: ' + (sp[0] ? sp[0].category : '—');
+  $('tSpend').innerHTML = table(['Category', 'Per month', 'Share'], sp.map(function (x) { return [x.category, gbp(x.amount), Math.round(100 * x.amount / spTotal) + '%']; }));
+
+  $('nwSub').textContent = nwChange !== null ? (nwChange >= 0 ? 'Up ' : 'Down ') + gbp(Math.abs(nwChange)) + ' over ' + (nw.length - 1) + (nw.length === 2 ? ' month' : ' months') : 'First month tracked';
+  $('tNw').innerHTML = table(['Month', 'Cash', 'Investments', 'Pensions', 'Property', 'Liabilities', 'Net worth'],
+    nw.map(function (m) { return [monthLong(m.month), gbp(m.cash), gbp(m.investments), gbp(m.pensions), gbp(m.property + m.other), gbp(m.liabilities), gbp(m.net)]; }));
+
+  var efPct = Math.min(100, 100 * k.emergencyFundCurrent / k.emergencyFundTarget);
+  var efGap = Math.max(0, k.emergencyFundTarget - k.emergencyFundCurrent);
+  $('efSub').textContent = 'Covers ' + k.emergencyFundMonths.toFixed(1) + ' months of essential bills';
+  $('efStats').innerHTML = '<div><span>Saved</span><strong>' + gbp(k.emergencyFundCurrent) + '</strong></div><div><span>Target</span><strong>' + gbp(k.emergencyFundTarget) + '</strong></div><div><span>To go</span><strong>' + gbp(efGap) + '</strong></div>';
+
+  var srh = D.savingsRateHistory;
+  var srLast = srh.length ? srh[srh.length - 1].totalRate : k.savingsRatePct;
+  $('srSub').textContent = srLast.toFixed(1) + '% of income saved now · aiming for ' + D.savingsRateTarget + '%';
+  $('tSr').innerHTML = table(['Month', 'Cash rate', 'Total rate'], srh.map(function (m) { return [monthLong(m.month), m.cashRate.toFixed(1) + '%', m.totalRate.toFixed(1) + '%']; }));
+
+  // Debt projection: each debt at its own monthly payment
+  var maxMonths = 0;
+  var debtSeries = D.debts.map(function (d) {
+    var b = d.balance, r = d.apr / 100 / 12, pts = [b], m = 0, interest = 0;
+    while (b > 0.5 && m < 360) { var i = b * r; interest += i; b = b + i - d.payment; if (b < 0) b = 0; pts.push(Math.round(b)); m++; }
+    if (m > maxMonths) maxMonths = m;
+    return { name: d.name, pts: pts, months: m, stalled: m >= 360, interest: interest };
+  });
+  var monthAt = function (i) { return new Date(now.getFullYear(), now.getMonth() + i, 1); };
+  if (D.debts.length) {
+    var stalled = debtSeries.some(function (s) { return s.stalled; });
+    $('debtTitle').textContent = stalled ? 'Debt payoff' : 'Debt-free by ' + monthAt(maxMonths).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    var totInt = debtSeries.reduce(function (s, x) { return s + x.interest; }, 0);
+    $('debtSub').textContent = stalled ? 'One payment is too low to ever clear the debt. Paying a bit more each month fixes this' : 'If you keep paying the same each month · ' + gbp(totInt) + ' interest on the way';
+  } else { $('debtTitle').textContent = 'Debt-free'; $('debtSub').textContent = 'No debts excluding mortgage'; }
+  $('tDebt').innerHTML = table(['Debt', 'Balance', 'APR', 'Per month', 'Months to clear'], D.debts.map(function (d, i) { return [d.name, gbp(d.balance), d.apr + '%', gbp(d.payment), debtSeries[i].stalled ? 'Payment too low' : String(debtSeries[i].months)]; }));
+
+  // Retirement projection
+  var R = D.retirement, ages = [], proj = { cautious: [], central: [], optimistic: [] };
+  for (var a = R.currentAge; a <= Math.max(R.statePensionAge, R.accessAge + 5); a++) ages.push(a);
+  Object.keys(proj).forEach(function (key) {
+    var pot = R.currentPot, r = R.returns[key];
+    ages.forEach(function (a, idx) { if (idx > 0) pot = pot * (1 + r) + R.annualContribution; proj[key].push(Math.round(pot)); });
+  });
+  var idxAccess = ages.indexOf(R.accessAge);
+  var central = proj.central[idxAccess];
+  $('retSub').textContent = 'Middle estimate ' + gbp(central) + ' at ' + R.accessAge + ' · you\'re aiming for ' + gbp(R.targetPot) + ' (' + Math.round(100 * central / R.targetPot) + '% of the way)';
+  $('retNote').textContent = 'Assumes ' + gbp(R.annualContribution) + ' a year goes in (including your employer\'s share and tax relief, the money the government adds) until age ' + ages[ages.length - 1] +
+    '. Shown in today\'s money (prices rising over time are already taken into account). The shaded area shows a likely range: growth of ' + (R.returns.cautious * 100) + '% to ' + (R.returns.optimistic * 100) + '% a year above rising prices. The line is the middle estimate (' + (R.returns.central * 100) + '%). You can take money from your pension from ' + R.accessAge + ' and get the State Pension from ' + R.statePensionAge + '. Nothing here is guaranteed.';
+  $('tRet').innerHTML = table(['Age', 'Cautious', 'Central', 'Optimistic'], ages.filter(function (a, i) { return i % 5 === 0 || a === R.accessAge || a === R.statePensionAge || i === ages.length - 1; })
+    .map(function (a) { var i = ages.indexOf(a); return [String(a), gbp(proj.cautious[i]), gbp(proj.central[i]), gbp(proj.optimistic[i])]; }));
+
+  // ---------- Goals (HTML) ----------
+  var onTrack = 0;
+  $('goals').innerHTML = D.goals.map(function (g, gi) {
+    var pct = Math.min(100, 100 * g.saved / g.target);
+    var t = ym(g.targetDate), monthsLeft = Math.max(0, (t.getFullYear() - now.getFullYear()) * 12 + t.getMonth() - now.getMonth());
+    var needed = monthsLeft > 0 ? (g.target - g.saved) / monthsLeft : (g.target - g.saved);
+    var ok = g.saved >= g.target || g.monthly >= needed - 0.5;
+    if (ok) onTrack++;
+    var label = g.saved >= g.target ? 'Achieved' : (ok ? 'On track' : 'Needs ' + gbp(needed) + ' a month');
+    return '<div class="goal"><div class="goal-top"><strong>' + esc(g.name) + '</strong><span>' + esc(monthLong(g.targetDate)) + '</span></div>' +
+      '<div class="track" role="progressbar" aria-label="' + esc(g.name) + '" aria-valuenow="' + Math.round(pct) + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%;background:var(--s' + ((gi % 7) + 1) + ')"></span></div>' +
+      '<div class="goal-bottom"><span><b style="color:var(--ink);font-weight:600">' + gbp(g.saved) + '</b> of ' + gbp(g.target) + ' · ' + gbp(g.monthly) + ' a month</span>' +
+      '<span class="status ' + (ok ? 'good' : 'warn') + '">' + (ok ? ICON.check : ICON.alert) + esc(label) + '</span></div></div>';
+  }).join('');
+  $('goalsSub').textContent = onTrack + ' of ' + D.goals.length + ' on track';
+
+  // ---------- Actions (optional) ----------
+  if (Array.isArray(D.actions) && D.actions.length) {
+    var done = D.actions.filter(function (x) { return x.done; }).length;
+    $('actionsSub').textContent = done + ' of ' + D.actions.length + ' done';
+    $('actions').innerHTML = D.actions.map(function (x) {
+      return '<li class="' + (x.done ? 'done' : '') + '"><span class="check" aria-hidden="true">' + (x.done ? ICON.check.replace('<svg', '<svg width="12" height="12"') : '') + '</span>' +
+        '<span class="t">' + esc(x.title) + (x.done ? '<span class="sr-only" style="position:absolute;left:-9999px"> (done)</span>' : '') + '</span>' +
+        (x.due ? '<span class="due">' + esc(monthShort(x.due)) + '</span>' : '') + '</li>';
+    }).join('');
+  } else { $('actionsCard').style.display = 'none'; }
+
+  // ---------- Table toggles ----------
+  document.querySelectorAll('[data-table]').forEach(function (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', function () {
+      var el = $(btn.getAttribute('data-table')), open = el.classList.toggle('open');
+      btn.textContent = open ? 'Hide table' : 'Table'; btn.setAttribute('aria-expanded', String(open));
+    });
+  });
+
+  // ---------- Charts ----------
+  var nwView = 'total';
+  document.querySelectorAll('[data-nw]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      nwView = b.getAttribute('data-nw');
+      document.querySelectorAll('[data-nw]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      renderCharts();
+    });
+  });
+
+  function base(extra) {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    var o = {
+      chart: { fontFamily: getComputedStyle(document.body).fontFamily, toolbar: { show: false }, zoom: { enabled: false }, background: 'transparent',
+        foreColor: tok('--ink-3'), animations: { enabled: true, speed: 650, animateGradually: { enabled: true, delay: 60 } }, parentHeightOffset: 0 },
+      theme: { mode: dark ? 'dark' : 'light' },
+      grid: { borderColor: tok('--line'), strokeDashArray: 0, xaxis: { lines: { show: false } }, padding: { left: 8, right: 12, top: 0 } },
+      dataLabels: { enabled: false },
+      stroke: { width: 2, curve: 'smooth', lineCap: 'round' },
+      legend: { position: 'top', horizontalAlign: 'left', fontSize: '12px', fontWeight: 500, markers: { size: 5, offsetX: -2 }, itemMargin: { horizontal: 10 } },
+      tooltip: { theme: dark ? 'dark' : 'light', style: { fontSize: '12px' } },
+      states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },
+      xaxis: { axisBorder: { show: false }, axisTicks: { show: false }, crosshairs: { stroke: { color: tok('--line-strong'), width: 1, dashArray: 0 } } },
+      yaxis: { labels: { formatter: gbpShort } }
+    };
+    return deepMerge(o, extra || {});
+  }
+  function deepMerge(a, b) {
+    Object.keys(b).forEach(function (key) {
+      if (b[key] && typeof b[key] === 'object' && !Array.isArray(b[key]) && a[key] && typeof a[key] === 'object' && !Array.isArray(a[key])) deepMerge(a[key], b[key]);
+      else a[key] = b[key];
+    });
+    return a;
+  }
+  function tag(text, extra) {
+    return deepMerge({ text: text, borderWidth: 0, borderRadius: 6, style: { background: tok('--surface-2'), color: tok('--ink'), fontSize: '11px', fontWeight: 600, padding: { left: 7, right: 7, top: 3, bottom: 3 } } }, extra || {});
+  }
+  function make(id, opts) { var c = new ApexCharts($(id), opts); c.render(); charts.push(c); }
+  var gradient = function () { return { type: 'gradient', gradient: { shadeIntensity: 0, opacityFrom: root.getAttribute('data-theme') === 'dark' ? 0.35 : 0.22, opacityTo: 0, stops: [0, 95] } }; };
+
+  function renderCharts() {
+    if (!hasApex) return;
+    charts.forEach(function (c) { c.destroy(); });
+    charts = [];
+    var S = series();
+    var nwLabels = nw.map(function (m) { return monthShort(m.month); });
+
+    // Hero sparkline
+    make('heroChart', base({
+      chart: { type: 'area', height: 150, sparkline: { enabled: true } },
+      series: [{ name: 'Net worth', data: nw.map(function (m) { return m.net; }) }],
+      labels: nw.map(function (m) { return monthLong(m.month); }),
+      colors: [S[0]], fill: gradient(), stroke: { width: 2.5 },
+      markers: { size: 0, hover: { size: 5 }, strokeColors: tok('--surface'), strokeWidth: 2 },
+      tooltip: { x: { show: true }, y: { formatter: gbp, title: { formatter: function () { return ''; } } } }
+    }));
+
+    // Spending: one series, single hue, sorted
+    make('spendChart', base({
+      chart: { type: 'bar', height: Math.max(260, sp.length * 34) },
+      series: [{ name: 'Per month', data: sp.map(function (x) { return x.amount; }) }],
+      plotOptions: { bar: { horizontal: true, borderRadius: 4, borderRadiusApplication: 'end', barHeight: '58%' } },
+      colors: [S[0]],
+      xaxis: { categories: sp.map(function (x) { return x.category; }), labels: { formatter: gbpShort } },
+      yaxis: { labels: { formatter: function (v) { return v; }, style: { colors: tok('--ink-2'), fontSize: '12.5px' }, maxWidth: 160 } },
+      grid: { xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+      tooltip: { y: { formatter: function (v) { return gbp(v) + ' (' + Math.round(100 * v / spTotal) + '%)'; } } },
+      states: { hover: { filter: { type: 'darken', value: 0.9 } } }
+    }));
+
+    // Net worth: total area or stacked breakdown
+    if (nwView === 'total') {
+      make('nwChart', base({
+        chart: { type: 'area', height: 280 },
+        series: [{ name: 'Net worth', data: nw.map(function (m) { return m.net; }) }],
+        colors: [S[0]], fill: gradient(), stroke: { width: 2.5 },
+        markers: { size: nw.length < 8 ? 4 : 0, strokeColors: tok('--surface'), strokeWidth: 2, hover: { size: 6 } },
+        xaxis: { categories: nwLabels }, legend: { show: false },
+        tooltip: { y: { formatter: gbp } }
+      }));
+    } else {
+      var parts = [
+        { name: 'Cash', key: 'cash', c: S[0] }, { name: 'Investments', key: 'investments', c: S[1] }, { name: 'Pensions', key: 'pensions', c: S[2] },
+        { name: 'Property', key: 'property', c: S[3] }, { name: 'Other assets', key: 'other', c: S[4] }
+      ].filter(function (p) { return nw.some(function (m) { return m[p.key]; }); });
+      var nwSeries = parts.map(function (p) { return { name: p.name, data: nw.map(function (m) { return m[p.key]; }) }; });
+      nwSeries.push({ name: 'Liabilities', data: nw.map(function (m) { return -m.liabilities; }) });
+      make('nwChart', base({
+        chart: { type: 'bar', height: 280, stacked: true },
+        series: nwSeries,
+        colors: parts.map(function (p) { return p.c; }).concat([S[6]]),
+        plotOptions: { bar: { columnWidth: nw.length < 6 ? '34%' : '62%', borderRadius: 3, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
+        stroke: { show: true, width: 2, colors: [tok('--surface')], curve: 'straight' },
+        xaxis: { categories: nwLabels },
+        tooltip: { shared: true, intersect: false, y: { formatter: gbp } }
+      }));
+    }
+
+    // Emergency fund radial
+    make('efChart', base({
+      chart: { type: 'radialBar', height: 200, sparkline: { enabled: true } },
+      series: [Math.round(efPct)],
+      colors: [S[3]],
+      plotOptions: { radialBar: { hollow: { size: '68%' }, track: { background: tok('--surface-2'), strokeWidth: '100%' },
+        dataLabels: { name: { show: true, offsetY: 22, fontSize: '12px', color: tok('--ink-3'), fontWeight: 500 },
+          value: { show: true, offsetY: -10, fontSize: '28px', fontWeight: 650, color: tok('--ink'), formatter: function (v) { return v + '%'; } } } } },
+      stroke: { lineCap: 'round' }, labels: ['of target']
+    }));
+
+    // Savings rate with target line
+    make('srChart', base({
+      chart: { type: 'line', height: 260 },
+      series: [{ name: 'Including pension', data: srh.map(function (m) { return m.totalRate; }) }, { name: 'Cash savings only', data: srh.map(function (m) { return m.cashRate; }) }],
+      colors: [S[0], S[1]],
+      stroke: { width: 2.5 },
+      markers: { size: srh.length < 8 ? 4 : 0, strokeColors: tok('--surface'), strokeWidth: 2, hover: { size: 6 } },
+      xaxis: { categories: srh.map(function (m) { return monthShort(m.month); }) },
+      yaxis: { min: 0, max: Math.max(D.savingsRateTarget + 5, Math.ceil(Math.max.apply(null, srh.map(function (m) { return m.totalRate; })) / 5) * 5 + 5), tickAmount: 5, labels: { formatter: function (v) { return Math.round(v) + '%'; } } },
+      annotations: { yaxis: [{ y: D.savingsRateTarget, borderColor: tok('--ink-3'), strokeDashArray: 5,
+        label: tag('Aiming for ' + D.savingsRateTarget + '%', { position: 'right', textAnchor: 'end', offsetX: -4, offsetY: -2 }) }] },
+      tooltip: { shared: true, intersect: false, y: { formatter: function (v) { return v.toFixed(1) + '%'; } } }
+    }));
+
+    // Debt payoff
+    if (D.debts.length) {
+      var dl = [];
+      for (var i = 0; i <= maxMonths; i++) dl.push(monthAt(i).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }));
+      make('debtChart', base({
+        chart: { type: 'area', height: 260 },
+        stroke: { width: 2.5, curve: 'monotoneCubic' },
+        series: debtSeries.map(function (s) { var pts = s.pts.slice(); while (pts.length < dl.length) pts.push(0); return { name: s.name, data: pts }; }),
+        colors: S, fill: gradient(),
+        xaxis: { categories: dl, tickAmount: Math.min(8, dl.length - 1), labels: { rotate: 0, hideOverlappingLabels: true } },
+        legend: { show: D.debts.length > 1 },
+        tooltip: { shared: true, intersect: false, y: { formatter: gbp } }
+      }));
+    } else { $('debtChart').innerHTML = '<p class="fallback">Nothing to pay off. Keep it that way.</p>'; }
+
+    // Retirement: range band + central line + target and age markers
+    make('retChart', base({
+      chart: { type: 'rangeArea', height: 320 },
+      series: [
+        { type: 'rangeArea', name: 'Likely range', data: ages.map(function (a, i) { return { x: a, y: [proj.cautious[i], proj.optimistic[i]] }; }) },
+        { type: 'line', name: 'Middle estimate', data: ages.map(function (a, i) { return { x: a, y: proj.central[i] }; }) }
+      ],
+      colors: [S[0], S[0]],
+      fill: { opacity: [root.getAttribute('data-theme') === 'dark' ? 0.22 : 0.14, 1] },
+      stroke: { curve: 'monotoneCubic', width: [0, 2.5] },
+      markers: { size: 0, hover: { size: 5 } },
+      xaxis: { type: 'numeric', tickAmount: Math.min(12, ages.length - 1), labels: { formatter: function (v) { return Math.round(v); } }, title: { text: 'Age', style: { color: tok('--ink-3'), fontWeight: 500, fontSize: '12px' } } },
+      annotations: {
+        yaxis: [{ y: R.targetPot, borderColor: tok('--ink-3'), strokeDashArray: 5,
+          label: tag('Aiming for ' + gbpShort(R.targetPot), { position: 'left', textAnchor: 'start', offsetX: 6, offsetY: -2 }) }],
+        xaxis: [
+          { x: R.accessAge, borderColor: tok('--line-strong'), strokeDashArray: 0, label: tag('Can take pension ' + R.accessAge, { orientation: 'horizontal', textAnchor: 'end', offsetX: -4, offsetY: 4 }) },
+          { x: R.statePensionAge, borderColor: tok('--line-strong'), strokeDashArray: 0, label: tag('State Pension ' + R.statePensionAge, { orientation: 'horizontal', textAnchor: 'end', offsetX: -4, offsetY: 4 }) }
+        ]
+      },
+      tooltip: { shared: true, intersect: false, custom: function (o) {
+          var i = o.dataPointIndex; if (i < 0) return '';
+          return '<div style="padding:10px 12px;font-size:12px;line-height:1.6;min-width:170px"><div style="font-weight:600;margin-bottom:4px">Age ' + ages[i] + '</div>' +
+            '<div>Optimistic <b style="float:right">' + gbp(proj.optimistic[i]) + '</b></div>' +
+            '<div>Central <b style="float:right">' + gbp(proj.central[i]) + '</b></div>' +
+            '<div>Cautious <b style="float:right">' + gbp(proj.cautious[i]) + '</b></div></div>';
+        } },
+      legend: { show: true }
+    }));
+  }
+
+  if (hasApex) { renderCharts(); }
+  else {
+    document.querySelectorAll('.chart, .hero-chart, #efChart').forEach(function (el) { el.style.minHeight = '0'; el.innerHTML = '<p class="fallback">Charts need an internet connection (ApexCharts). The data tables are shown instead.</p>'; });
+    document.querySelectorAll('.table-wrap').forEach(function (el) { el.classList.add('open'); });
+    document.querySelectorAll('[data-table]').forEach(function (b) { b.style.display = 'none'; });
+  }
+})();
+</script>
+</body>
+</html>
